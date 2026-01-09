@@ -4,413 +4,847 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jigar Morjaria | Portfolio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Playfair+Display:wght@400;700&display=swap"
       rel="stylesheet"
     />
-    <style>
-      body {
-        font-family: "Inter", sans-serif;
-        background-color: #faf9f6;
-        margin: 0;
-        overflow-x: hidden;
-        color: #1a1a1a;
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Three.js Import Map -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
       }
-      .serif {
-        font-family: "Playfair Display", serif;
+    </script>
+    <style>
+      :root {
+        --bg-color: #020202;
+        --accent-color: #ffffff;
+        --card-bg: rgba(255, 255, 255, 0.03);
+        --card-border: rgba(255, 255, 255, 0.08);
+        --hollow-border: rgba(255, 255, 255, 0.2);
       }
 
-      #heroCanvas {
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background-color: var(--bg-color);
+        color: white;
+        font-family: 'Outfit', sans-serif;
+      }
+
+      #container {
         position: fixed;
         top: 0;
         left: 0;
         width: 100%;
         height: 100%;
-        z-index: -1;
-        opacity: 0;
-        transform: translate(10%, 2%) scale(0.95);
-        transition: all 2.2s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      #heroCanvas.loaded {
-        opacity: 1;
-        transform: translate(0, 0) scale(1);
+        z-index: 1;
       }
 
-      ::-webkit-scrollbar {
-        width: 4px;
+      /* UI Overlay Styles */
+      #ui-layer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: flex-start; /* ADDED: Anchor items to the left */
+        padding: 60px;
+        transition: opacity 1s ease;
       }
-      ::-webkit-scrollbar-track {
-        background: #faf9f6;
+
+      .logo {
+        font-family: 'Playfair Display', serif;
+        font-size: 2.2rem;
+        font-weight: 700;
+        pointer-events: auto;
+        opacity: 0.9;
+        letter-spacing: -0.04em;
+        width: fit-content; /* ADDED: Ensure logo doesn't take 100% width */
       }
-      ::-webkit-scrollbar-thumb {
-        background: #e5e5e1;
-        border-radius: 10px;
+
+      .social-links {
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+        pointer-events: auto;
+        width: fit-content; /* ADDED: Constrain social links box */
+      }
+
+      .social-link {
+        color: white;
+        opacity: 0.3;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        text-decoration: none;
+        font-size: 0.75rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .social-link:hover {
+        opacity: 1;
+        transform: translateX(8px);
+        color: #fff;
+      }
+
+      .social-link::before {
+        content: '';
+        width: 0;
+        height: 1px;
+        background: white;
+        transition: width 0.4s ease;
+      }
+
+      .social-link:hover::before {
+        width: 20px;
+      }
+
+      /* Content Gallery Styles */
+      #content-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 100;
+        background: rgba(0, 0, 0, 0.92);
+        backdrop-filter: blur(30px);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+      }
+
+      #content-overlay.active {
+        display: flex;
+      }
+
+      .gallery-container {
+        width: 100%;
+        padding: 40px 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        display: flex;
+        gap: 40px;
+        scroll-snap-type: x mandatory;
+        padding-left: 15vw;
+        padding-right: 15vw;
+        scrollbar-width: none;
+      }
+
+      .gallery-container::-webkit-scrollbar {
+        display: none;
+      }
+
+      .card {
+        flex: 0 0 320px;
+        height: 480px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        overflow: hidden;
+        scroll-snap-align: center;
+        transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        cursor: pointer;
+      }
+
+      .card:hover {
+        transform: translateY(-15px) scale(1.05);
+        border-color: rgba(255, 255, 255, 0.4);
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8);
+      }
+
+      .card-image {
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: center;
+        opacity: 0.7;
+        transition: all 0.6s ease;
+        filter: grayscale(20%);
+      }
+
+      .card:hover .card-image {
+        opacity: 1;
+        filter: grayscale(0%);
+      }
+
+      .card-content {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        padding: 30px;
+        background: linear-gradient(transparent, rgba(0,0,0,0.95));
+        transform: translateY(10px);
+        transition: transform 0.6s ease;
+      }
+
+      .card:hover .card-content {
+        transform: translateY(0);
+      }
+
+      .card-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 1.5rem;
+        margin-bottom: 8px;
+        line-height: 1.2;
+      }
+
+      .card-subtitle {
+        font-size: 0.85rem;
+        opacity: 0.5;
+        letter-spacing: 0.05em;
+      }
+
+      .close-btn {
+        position: absolute;
+        top: 50px;
+        right: 50px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+        padding: 12px 28px;
+        border-radius: 50px;
+        cursor: pointer;
+        font-size: 0.75rem;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        pointer-events: auto;
+        transition: all 0.4s ease;
+      }
+
+      .close-btn:hover {
+        background: white;
+        color: black;
+        transform: scale(1.05);
+      }
+
+      .overlay-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 4.5rem;
+        margin-bottom: 20px;
+        letter-spacing: -0.04em;
+        font-weight: 700;
+      }
+
+      #system-instructions {
+        position: fixed;
+        bottom: 40px;
+        width: 100%;
+        text-align: center;
+        z-index: 5;
+        font-size: 0.7rem;
+        letter-spacing: 0.4em;
+        text-transform: uppercase;
+        opacity: 0.3;
+        pointer-events: none;
+      }
+
+      /* Custom Label Styles */
+      #floating-label {
+        position: fixed;
+        pointer-events: none;
+        z-index: 1000;
+        font-family: 'Outfit', sans-serif;
+        font-size: 0.7rem;
+        letter-spacing: 0.4em;
+        text-transform: uppercase;
+        color: white;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(8px);
+        padding: 10px 20px;
+        border-radius: 40px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        display: none;
+        transform: translate(-50%, -150%);
+        white-space: nowrap;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      }
+
+      #loader {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 1s ease;
+      }
+      
+      .loader-text {
+        font-family: 'Playfair Display', serif;
+        font-size: 2rem;
+        letter-spacing: 0.5em;
+        animation: pulse 2s infinite ease-in-out;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 0.2; }
+        50% { opacity: 1; }
       }
     </style>
   </head>
-  <body class="selection:bg-orange-100">
-    <canvas id="heroCanvas"></canvas>
+  <body>
+    <div id="floating-label">Targeting Layer</div>
+    <div id="loader"><div class="loader-text">INITIALIZING</div></div>
+    
+    <div id="container"></div>
 
-    <div
-      class="fixed right-8 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-8 items-center opacity-50 hover:opacity-100 transition-opacity duration-700"
-    >
-      <a
-        href="https://x.com/jigar_o"
-        class="hover:scale-110 transition-transform text-zinc-900"
-        ><svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
-          <path
-            d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
-          /></svg
-      ></a>
-      <a
-        href="https://github.com/sangnovamoqapi"
-        class="hover:scale-110 transition-transform text-zinc-900"
-        ><svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
-          <path
-            d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"
-          /></svg
-      ></a>
-      <a
-        href="https://linkedin.com/in/jigar-morjaria"
-        class="hover:scale-110 transition-transform text-zinc-900"
-        ><svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
-          <path
-            d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"
-          /></svg
-      ></a>
-      <div class="h-24 w-[1px] bg-zinc-300"></div>
+    <div id="ui-layer">
+      <div class="logo">Jigar Morjaria</div>
+      
+      <div class="social-links">
+        <a href="https://x.com/jigar_o" class="social-link">Twitter</a>
+        <a href="https://github.com/sangnovamoqapi" class="social-link">Github</a>
+        <a href="https://linkedin.com/in/jigar-morjaria" class="social-link">LinkedIn</a>
+        <a href="mailto:morjariyajigar45@gmail.com" class="social-link">Email</a>
+      </div>
+
+      <div class="bottom-info">
+        <div class="opacity-20 text-[9px] uppercase tracking-[0.6em]">A Deepmind Explorer | 2026</div>
+      </div>
     </div>
 
-    <main
-      class="relative min-h-screen w-full flex items-center justify-end px-8 md:px-32 py-20"
-    >
-      <div class="max-w-xl w-full">
-        <h3
-          class="serif text-8xl md:text-[5rem] text-zinc-900 leading-none mb-12 tracking-tight"
-        >
-          I am
-        </h3>
-        <div class="space-y-16">
-          <section>
-            <h2 class="text-2xl font-light text-zinc-900 mb-3">
-              Jigar Morjaria
-            </h2>
-            <p class="text-zinc-500 leading-relaxed text-lg font-light">
-              Developer by day & Artist by night.
-            </p>
-            <p class="text-zinc-500 leading-relaxed text-lg font-light">
-              I translate carbon thoughts into silicon execution.
-            </p>
-          </section>
+    <div id="system-instructions">Click a sphere to dive deeper</div>
 
-          <footer class="pt-10">
-            <a
-              href="mailto:morjariyajigar45@gmail.com"
-              class="inline-flex items-center gap-6 text-zinc-400 hover:text-zinc-900 transition-all group"
-            >
-              <span class="text-xs font-bold uppercase tracking-[0.4em]"
-                >Get in touch</span
-              >
-              <div
-                class="w-12 h-[1px] bg-zinc-200 group-hover:w-24 group-hover:bg-orange-300 transition-all duration-500"
-              ></div>
-            </a>
-          </footer>
-        </div>
+    <!-- Content Overlay -->
+    <div id="content-overlay">
+      <button class="close-btn" id="close-overlay">Back to System</button>
+      <h2 class="overlay-title" id="overlay-title">Input Data</h2>
+      <div id="overlay-desc" class="opacity-40 text-xs tracking-widest uppercase mb-12">Digital Archive Selection</div>
+      <div class="gallery-container" id="gallery">
+        <!-- Cards will be injected dynamically -->
       </div>
-    </main>
+    </div>
 
-    <script>
-      window.addEventListener("load", () => {
-        setTimeout(() => {
-          document.getElementById("heroCanvas").classList.add("loaded");
-        }, 200);
-      });
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+      import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+      import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-      const canvas = document.getElementById("heroCanvas");
-      const ctx = canvas.getContext("2d");
-      let width,
-        height,
-        time = 0,
-        breathTime = 0;
-
-      const FOCAL_LENGTH = 600;
-
-      // --- SHELL DYNAMICS CONFIGURATION ---
-      const shellDynamics = [
-        { tiltX: 1.2, tiltZ: 0.8, speedMult: 0.95 }, // Inner: Slanted heavily to the top-right
-        { tiltX: -0.9, tiltZ: 1.4, speedMult: 0.75 }, // 2nd: Slanted to bottom-left
-        { tiltX: 0.5, tiltZ: -1.1, speedMult: 1.1 }, // 3rd: Side-heavy slant
-        { tiltX: -1.5, tiltZ: 0.3, speedMult: 0.65 }, // 4th: Near-horizontal axis
-        { tiltX: 0.8, tiltZ: -1.5, speedMult: 1.25 }, // Outer: Extreme diagonal slant
+      // --- DATA ---
+      const bookData = [
+        { title: "Death's End", subtitle: "Cixin Liu" },
+        { title: "Berserk", subtitle: "Kentaro Miura" },
+        { title: "July and Everything After", subtitle: "Allie Nava" },
+        { title: "BONE", subtitle: "Jeff Smith" },
+        { title: "Rumo", subtitle: "Walter Moers" },
+        { title: "Why Greatness Cannot Be Planned", subtitle: "Kenneth O. Stanley & Joel Lehman" },
+        { title: "Mossflower", subtitle: "Brian Jacques" },
+        { title: "Antifragile", subtitle: "Nassim Nicholas Taleb" },
+        { title: "The Once and Future King", subtitle: "T.H. White" },
+        { title: "Feeling is the Secret", subtitle: "Neville Goddard" },
+        { title: "Tantra Illuminated", subtitle: "Christopher D. Wallis" },
+        { title: "The Kybalion", subtitle: "Three Initiates" },
+        { title: "King, Warrior, Magician, Lover", subtitle: "Robert Moore & Douglas Gillette" },
+        { title: "Letters from J.D. Rockefeller to his son", subtitle: "J.D. Rockefeller" },
+        { title: "The War of Art", subtitle: "Steven Pressfield" },
+        { title: "Shoe Dog", subtitle: "Phil Knight" },
+        { title: "The Last Question", subtitle: "Isaac Asimov" },
+        { title: "All the Troubles of the World", subtitle: "Isaac Asimov" }
       ];
 
-      // Independent Particles
-      const indParticles = [];
-      for (let i = 0; i < 40; i++) {
-        indParticles.push({
-          phi: Math.random() * Math.PI,
-          theta: Math.random() * Math.PI * 2,
-          dPhi: (Math.random() - 0.5) * 0.005,
-          dTheta: (Math.random() - 0.5) * 0.01,
-          size: 1.5 + Math.random() * 2,
-          opacity: 0.4 + Math.random() * 0.5,
+      const levels = [
+        { 
+          id: 'input', 
+          title: 'Input', 
+          radius: 2, 
+          color: 0xffffff,
+          detail: 64,
+          content: { title: 'Input Data', items: bookData }
+        },
+        { 
+          id: 'digital-builds', 
+          title: 'Digital Builds', 
+          radius: 6, 
+          color: 0x9999ff,
+          detail: 64,
+          content: { 
+            title: 'Digital Builds', 
+            items: [
+              { title: "Tiny Worlds", subtitle: "Deepmind Genie 1" },
+              { title: "Humanoid Pianist", subtitle: "Simulation Learning" },
+              { title: "Nintendo Robot", subtitle: "Joycon Teleop" },
+              { title: "Self-Play Knights", subtitle: "DDPG & Transformers" }
+            ] 
+          }
+        },
+        { 
+          id: 'poems', 
+          title: 'Poems', 
+          radius: 11, 
+          color: 0xff9999,
+          detail: 64,
+          content: { 
+            title: 'Poems', 
+            items: [
+              { title: "Ephemeral Echoes", subtitle: "Fragments of Time" },
+              { title: "Silicon Soul", subtitle: "The Breath of Code" },
+              { title: "The Void", subtitle: "A Journey Inward" }
+            ] 
+          }
+        },
+        { 
+          id: 'writings', 
+          title: 'Writings', 
+          radius: 18, 
+          color: 0x99ff99,
+          detail: 64,
+          content: { 
+            title: 'Writing', 
+            items: [
+              { title: "Weltanschauung", subtitle: "World View Evolving" },
+              { title: "Mechanosis", subtitle: "Intelligence Engineering" }
+            ] 
+          }
+        }
+      ];
+
+      // --- SCENE SETUP ---
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(35, 25, 45);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ReinhardToneMapping;
+      document.getElementById('container').appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.3;
+      controls.minDistance = 5;
+      controls.maxDistance = 150;
+
+      // --- LIGHTS ---
+      const sunLight = new THREE.PointLight(0xffffff, 200);
+      sunLight.position.set(10, 20, 10);
+      scene.add(sunLight);
+
+      const rimLight = new THREE.PointLight(0xffffff, 100);
+      rimLight.position.set(-20, -10, -20);
+      scene.add(rimLight);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+
+      // --- POST PROCESSING ---
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      
+      const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+      bloomPass.threshold = 0.1;
+      bloomPass.strength = 1.2;
+      bloomPass.radius = 0.8;
+      composer.addPass(bloomPass);
+
+      // --- SPHERES & GROUPS ---
+      const sphereGroup = new THREE.Group();
+      scene.add(sphereGroup);
+      const sphereMeshes = [];
+      const levelGroups = []; // References for expansion
+
+      levels.forEach((level, i) => {
+        const group = new THREE.Group();
+        group.userData = { level };
+        
+        // Solid high-segment sphere
+        const geo = new THREE.SphereGeometry(level.radius, level.detail, level.detail);
+        const mat = new THREE.MeshStandardMaterial({
+          color: level.color,
+          metalness: 0.95,
+          roughness: 0.05,
+          transparent: true,
+          opacity: 0, // Start invisible
+          emissive: level.color,
+          emissiveIntensity: 0.1
+        });
+        const sphere = new THREE.Mesh(geo, mat);
+        sphere.userData = { level };
+        
+        // Wireframe shell for "premium" look
+        const wireGeo = new THREE.SphereGeometry(level.radius * 1.01, level.detail / 2, level.detail / 2);
+        const wireMat = new THREE.MeshBasicMaterial({
+          color: level.color,
+          wireframe: true,
+          transparent: true,
+          opacity: 0 // Start invisible
+        });
+        const wire = new THREE.Mesh(wireGeo, wireMat);
+        
+        group.add(sphere);
+        group.add(wire);
+        sphereGroup.add(group);
+        
+        sphereMeshes.push(sphere);
+        levelGroups.push(group);
+      });
+
+      // --- PARTICLES ---
+      function createParticles(radius, count, color, size = 0.04) {
+        const pts = new Float32Array(count * 3);
+        const sizes = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos((Math.random() * 2) - 1);
+          pts[i*3] = radius * Math.sin(phi) * Math.cos(theta);
+          pts[i*3+1] = radius * Math.sin(phi) * Math.sin(theta);
+          pts[i*3+2] = radius * Math.cos(phi);
+          sizes[i] = Math.random();
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+        const mat = new THREE.PointsMaterial({
+          color: color,
+          size: size,
+          transparent: true,
+          opacity: 0.8,
+          blending: THREE.AdditiveBlending,
+          sizeAttenuation: true
+        });
+        return new THREE.Points(geo, mat);
+      }
+
+      const outerParticles = createParticles(22, 3000, 0xffffff, 0.06);
+      scene.add(outerParticles);
+
+      // Sub-blooming particles for inner rings
+      const innerParticles = createParticles(8, 500, 0x9999ff, 0.03);
+      scene.add(innerParticles);
+
+      // Proximity Sensor for Expansion (Invisible)
+
+      // --- INTERACTION ---
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2(99, 99); // Start outside proximity
+      const tiltTarget = new THREE.Vector2();
+      const floatingLabel = document.getElementById('floating-label');
+
+      let moved = false;
+      let hasUserInteracted = false; 
+      let isVisible = false; // Primary visibility state flag
+      let isIntroRunning = true;
+      const PROXIMITY_THRESHOLD = 25; // Outer sphere is radius 18, so 25 is 'near'
+
+      // Sequential Intro Timeline (Outer -> Inner)
+      
+      const introTimeline = gsap.timeline({ delay: 0 });
+      [...levelGroups].reverse().forEach((group, i) => {
+        group.children.forEach(child => {
+          const targetOp = child.material.wireframe ? 0.1 : 0.15;
+          introTimeline.to(child.material, { 
+            opacity: targetOp, 
+            duration: 1.2, 
+            ease: "power2.out" 
+          }, i * 0.4);
+        });
+      });
+
+      function triggerGlobalReveal() {
+        if (isVisible) return;
+        isVisible = true;
+        
+        if (isIntroRunning) {
+          isIntroRunning = false;
+          introTimeline.kill();
+          // Force-kill all active material tweens to prevent overrides
+          levelGroups.forEach(g => g.children.forEach(c => gsap.killTweensOf(c.material)));
+        }
+
+        // Staggered reveal from center outward
+        levelGroups.forEach((group, i) => {
+          group.children.forEach(child => {
+            gsap.to(child.material, { 
+              opacity: child.material.wireframe ? 0.3 : 0.6, 
+              duration: 0.2, // Changed from 0 to 0.2 for a tiny bit of smoothness
+              delay: 0,
+              overwrite: true
+            });
+          });
         });
       }
 
-      // --- TILTED PARTICLE RINGS ---
-      const ringSets = [];
-      const ringConfigs = [
-        { count: 130, tiltX: 0.4, tiltZ: 0.2, speed: 0.0012 },
-        { count: 130, tiltX: -0.5, tiltZ: 0.6, speed: -0.0015 },
-        { count: 160, tiltX: 0.8, tiltZ: -0.3, speed: 0.002 },
-      ];
-
-      ringConfigs.forEach((config) => {
-        const ring = [];
-        for (let i = 0; i < config.count; i++) {
-          ring.push({
-            angle: (i / config.count) * Math.PI * 2,
-            speed: config.speed,
-            tiltX: config.tiltX,
-            tiltZ: config.tiltZ,
-            size: 1.2 + Math.random() * 1.5,
-          });
+      function triggerGlobalHide() {
+        // If the intro is still running, we should still handle the first-hide cleanup
+        if (isIntroRunning) {
+          isIntroRunning = false;
+          introTimeline.kill();
+          levelGroups.forEach(g => g.children.forEach(c => gsap.killTweensOf(c.material)));
         }
-        ringSets.push(ring);
+
+        if (!isVisible) return;
+        isVisible = false;
+
+        levelGroups.forEach((group, i) => {
+          group.children.forEach(child => {
+            const baseOp = child.material.wireframe ? 0.1 : 0.15;
+            gsap.to(child.material, { opacity: baseOp, duration: 1, overwrite: true });
+          });
+        });
+      }
+
+      let localHoverTarget = null;
+
+      renderer.domElement.addEventListener('pointerdown', () => moved = false);
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        moved = true;
+        hasUserInteracted = true; 
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        
+        // Tilt values for parallax
+        tiltTarget.x = mouse.x * 0.2;
+        tiltTarget.y = -mouse.y * 0.2;
+if (hasUserInteracted) {
+          raycaster.setFromCamera(mouse, camera);
+          const distToCenter = raycaster.ray.distanceToPoint(new THREE.Vector3(0,0,0));
+          
+          if (distToCenter < PROXIMITY_THRESHOLD) {
+            triggerGlobalReveal();
+          } else {
+            triggerGlobalHide();
+          }
+        }
+        // --- HOVER LOGIC ---
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(sphereMeshes, true);
+        const target = getInnerTarget(hits);
+
+        if (target !== localHoverTarget) {
+           localHoverTarget = target;
+           
+           if (target) {
+              renderer.domElement.style.cursor = 'pointer';
+              floatingLabel.style.display = 'block';
+              floatingLabel.style.left = e.clientX + 'px';
+              floatingLabel.style.top = e.clientY + 'px';
+              floatingLabel.innerText = target.userData.level.title;
+
+              let layerGroup = target;
+              while(layerGroup && !layerGroup.userData.level) layerGroup = layerGroup.parent;
+
+              levelGroups.forEach(group => {
+                const isTarget = group === layerGroup;
+                group.children.forEach(child => {
+                  const targetOp = isTarget 
+                    ? (child.material.wireframe ? 0.5 : 0.9) 
+                    : (child.material.wireframe ? 0.3 : 0.6);
+                  gsap.to(child.material, { opacity: targetOp, duration: 0.3, overwrite: true });
+                });
+              });
+           } else {
+              renderer.domElement.style.cursor = 'default';
+              floatingLabel.style.display = 'none';
+              
+              // Only reset to reveal state if we're actually in reveal mode
+              if (isVisible) {
+                levelGroups.forEach(group => {
+                  group.children.forEach(child => {
+                    gsap.to(child.material, { 
+                      opacity: child.material.wireframe ? 0.3 : 0.6, 
+                      duration: 0.5 
+                    });
+                  });
+                });
+              }
+           }
+        } else if (target) {
+          // Just update label position if still over same target
+          floatingLabel.style.left = e.clientX + 'px';
+          floatingLabel.style.top = e.clientY + 'px';
+        }
       });
 
-      function resize() {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-      }
-      window.addEventListener("resize", resize);
-      resize();
 
-      function project(x, y, z) {
-        const scale = FOCAL_LENGTH / (FOCAL_LENGTH + z);
-        return {
-          x: width * 0.3 + x * scale,
-          y: height * 0.35 + y * scale,
-          scale: scale,
-        };
-      }
 
-      function preRotate(x, y, z, tx, tz) {
-        let y1 = y * Math.cos(tx) - z * Math.sin(tx);
-        let z1 = y * Math.sin(tx) + z * Math.cos(tx);
-        let x2 = x * Math.cos(tz) - y1 * Math.sin(tz);
-        let y2 = x * Math.sin(tz) + y1 * Math.cos(tz);
-        return { x: x2, y: y2, z: z1 };
-      }
-
-      function getPos(x, y, z, customTime = time) {
-        let rx =
-          x * Math.cos(customTime * 0.9) - z * Math.sin(customTime * 0.9);
-        let rz =
-          x * Math.sin(customTime * 0.9) + z * Math.cos(customTime * 0.9);
-        x = rx;
-        z = rz;
-
-        let ry =
-          y * Math.cos(customTime * 0.4) - z * Math.sin(customTime * 0.4);
-        z = y * Math.sin(customTime * 0.4) + z * Math.cos(customTime * 0.4);
-        y = ry;
-
-        return project(x, y, z + 500);
-      }
-
-      function getSpherePoint(phi, theta, r) {
-        return {
-          x: r * Math.sin(phi) * Math.cos(theta),
-          y: r * Math.sin(phi) * Math.sin(theta),
-          z: r * Math.cos(phi),
-        };
-      }
-
-      function drawParticle(pos, size, opacity) {
-        if (pos.scale <= 0) return;
-        const s = size * pos.scale;
-        ctx.fillStyle = `rgba(180, 180, 180, ${opacity * pos.scale})`;
-        ctx.fillRect(pos.x - s / 2, pos.y - s / 2, s, s);
-        ctx.fillStyle = `rgba(20, 20, 20, ${opacity * pos.scale * 1.3})`;
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, s * 0.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      function draw() {
-        ctx.fillStyle = "#faf9f6";
-        ctx.fillRect(0, 0, width, height);
-
-        const breathScale = 1 + Math.sin(breathTime) * 0.04;
-        const baseRadius = Math.min(width, height) * 0.9 * breathScale;
-
-        const shells = [0.15, 0.28, 0.45, 0.65, 0.92];
-
-        // --- UPDATED SHELL LOOP WITH POLAR OFFSET ---
-
-        // --- UPDATED SHELL LOOP: Uniform Thinness + Increased Inner Density ---
-        shells.forEach((shellScale, index) => {
-          const r = baseRadius * shellScale;
-          const dyn = shellDynamics[index];
-          const shellTime = time * dyn.speedMult;
-
-          // Fixed thinness for all layers as requested
-          ctx.lineWidth = 0.25;
-
-          // Opacity remains high for inner layers to define the core
-          const baseOpacity = [0.8, 0.6, 0.45, 0.3, 0.22][index];
-
-          const getPhi = (i, totalRows) => (i / totalRows) * Math.PI;
-
-          if (index === 0 || index === 1) {
-            // --- INCREASED DENSITY FOR INNER LAYERS ---
-            // Was 12/18, now significantly higher for a "solid mesh" look
-            const rows = index === 0 ? 32 : 28;
-            const cols = index === 0 ? 48 : 40;
-
-            for (let i = 0; i < rows; i++) {
-              const phi = getPhi(i, rows);
-              const phiNext = getPhi(i + 1, rows);
-              const polarFactor = Math.pow(Math.sin(phi), 0.7);
-
-              ctx.strokeStyle = `rgba(0, 0, 0, ${baseOpacity * polarFactor})`;
-              ctx.beginPath();
-              for (let j = 0; j < cols; j++) {
-                const sp = getSpherePoint(phi, (j / cols) * Math.PI * 2, r);
-                const spR = getSpherePoint(
-                  phi,
-                  ((j + 1) / cols) * Math.PI * 2,
-                  r
-                );
-                const spD = getSpherePoint(
-                  phiNext,
-                  ((j + 1) / cols) * Math.PI * 2,
-                  r
-                );
-                const t1 = preRotate(sp.x, sp.y, sp.z, dyn.tiltX, dyn.tiltZ);
-                const t2 = preRotate(spR.x, spR.y, spR.z, dyn.tiltX, dyn.tiltZ);
-                const t3 = preRotate(spD.x, spD.y, spD.z, dyn.tiltX, dyn.tiltZ);
-                const p1 = getPos(t1.x, t1.y, t1.z, shellTime);
-                const p2 = getPos(t2.x, t2.y, t2.z, shellTime);
-                const p3 = getPos(t3.x, t3.y, t3.z, shellTime);
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.lineTo(p3.x, p3.y);
-                ctx.closePath();
-              }
-              ctx.stroke();
-            }
-          } else if (index === 2) {
-            const rows = 24;
-            const cols = 36;
-            for (let i = 0; i < rows; i++) {
-              const phi = getPhi(i, rows);
-              const phiNext = getPhi(i + 1, rows);
-              const polarFactor = Math.pow(Math.sin(phi), 0.7);
-              ctx.strokeStyle = `rgba(0, 0, 0, ${baseOpacity * polarFactor})`;
-              ctx.beginPath();
-              for (let j = 0; j < cols; j++) {
-                const sp1 = getSpherePoint(phi, (j / cols) * Math.PI * 2, r);
-                const sp2 = getSpherePoint(
-                  phiNext,
-                  ((j + 1) / cols) * Math.PI * 2,
-                  r
-                );
-                const sp3 = getSpherePoint(
-                  phiNext,
-                  ((j - 1) / cols) * Math.PI * 2,
-                  r
-                );
-
-                // Ensure all points undergo the same local slant (preRotate)
-                const t1 = preRotate(sp1.x, sp1.y, sp1.z, dyn.tiltX, dyn.tiltZ);
-                const t2 = preRotate(sp2.x, sp2.y, sp2.z, dyn.tiltX, dyn.tiltZ);
-                const t3 = preRotate(sp3.x, sp3.y, sp3.z, dyn.tiltX, dyn.tiltZ);
-
-                const p1 = getPos(t1.x, t1.y, t1.z, shellTime);
-                const p2 = getPos(t2.x, t2.y, t2.z, shellTime);
-                const p3 = getPos(t3.x, t3.y, t3.z, shellTime); // Corrected: Uses t3 now
-
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p3.x, p3.y);
-              }
-              ctx.stroke();
-            }
-          } else {
-            // Outer spheres remain as is for a light, airy perimeter
-            const rows = index === 3 ? 32 : 48;
-            const cols = index === 3 ? 56 : 72;
-            for (let i = 1; i < rows; i++) {
-              const phi = getPhi(i, rows);
-              const phiNext = getPhi(i + 1, rows);
-              const polarFactor = Math.pow(Math.sin(phi), 0.7);
-              ctx.strokeStyle = `rgba(0, 0, 0, ${baseOpacity * polarFactor})`;
-              ctx.beginPath();
-              for (let j = 0; j < cols; j++) {
-                const sp = getSpherePoint(phi, (j / cols) * Math.PI * 2, r);
-                const spR = getSpherePoint(
-                  phi,
-                  ((j + 1) / cols) * Math.PI * 2,
-                  r
-                );
-                const spD = getSpherePoint(
-                  phiNext,
-                  (j / cols) * Math.PI * 2,
-                  r
-                );
-                const t1 = preRotate(sp.x, sp.y, sp.z, dyn.tiltX, dyn.tiltZ);
-                const t2 = preRotate(spR.x, spR.y, spR.z, dyn.tiltX, dyn.tiltZ);
-                const t3 = preRotate(spD.x, spD.y, spD.z, dyn.tiltX, dyn.tiltZ);
-                const p = getPos(t1.x, t1.y, t1.z, shellTime);
-                const pR = getPos(t2.x, t2.y, t2.z, shellTime);
-                const pD = getPos(t3.x, t3.y, t3.z, shellTime);
-                ctx.moveTo(p.x, p.y);
-                ctx.lineTo(pR.x, pR.y);
-                if (i < rows - 1) {
-                  ctx.moveTo(p.x, p.y);
-                  ctx.lineTo(pD.x, pD.y);
-                }
-              }
-              ctx.stroke();
-            }
+      function getInnerTarget(intersects) {
+        if (intersects.length === 0) return null;
+        const validTargets = [];
+        intersects.forEach(hit => {
+          let obj = hit.object;
+          while (obj && !obj.userData.level) obj = obj.parent;
+          if (obj && obj.userData.level && !validTargets.includes(obj)) {
+            validTargets.push(obj);
           }
         });
-        // Particle Rings
-        const ringRadius = baseRadius * 1.05;
-        ringSets.forEach((ring) => {
-          ring.forEach((p) => {
-            p.angle += p.speed;
-            let x = ringRadius * Math.cos(p.angle);
-            let z = ringRadius * Math.sin(p.angle);
-            let tilted = preRotate(x, 0, z, p.tiltX, p.tiltZ);
-            const pos = getPos(tilted.x, tilted.y, tilted.z);
-            drawParticle(pos, p.size, 0.85);
-          });
-        });
-
-        // Independent Particles
-        indParticles.forEach((p) => {
-          p.phi += p.dPhi;
-          p.theta += p.dTheta;
-          if (p.phi < 0 || p.phi > Math.PI) p.dPhi *= -1;
-          const sp = getSpherePoint(p.phi, p.theta, baseRadius * 1.15);
-          const pos = getPos(sp.x, sp.y, sp.z);
-          drawParticle(pos, p.size, p.opacity);
-        });
-
-        time += 0.005;
-        breathTime += 0.01;
-        requestAnimationFrame(draw);
+        return validTargets.sort((a, b) => a.userData.level.radius - b.userData.level.radius)[0];
       }
 
-      draw();
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (moved) return;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(sphereMeshes, true);
+        const target = getInnerTarget(hits);
+        if (target) transitionTo(target, target.userData.level);
+      });
+
+
+
+      function transitionTo(mesh, level) {
+        const targetPos = new THREE.Vector3();
+        mesh.getWorldPosition(targetPos);
+        
+        const dist = level.radius * 3;
+        const offset = new THREE.Vector3(dist, dist * 0.4, dist);
+        const camTarget = targetPos.clone().add(offset);
+
+        // UI fade
+        gsap.to('#ui-layer', { opacity: 0, duration: 0.5 });
+        
+        // Camera Move
+        gsap.to(camera.position, {
+          x: camTarget.x,
+          y: camTarget.y,
+          z: camTarget.z,
+          duration: 1.8,
+          ease: "expo.out",
+          onUpdate: () => controls.update()
+        });
+        
+        gsap.to(controls.target, {
+          x: targetPos.x,
+          y: targetPos.y,
+          z: targetPos.z,
+          duration: 1.8,
+          ease: "expo.out",
+          onComplete: () => showGallery(level)
+        });
+      }
+
+      // --- GALLERY LOGIC ---
+      function fetchBookCover(title) {
+        const colors = ['223344', '442233', '224433', '334422', '332244'];
+        const seed = title.length % colors.length;
+        return `https://placehold.co/600x900/${colors[seed]}/ffffff?text=${encodeURIComponent(title)}`;
+      }
+
+      function showGallery(level) {
+        const overlay = document.getElementById('content-overlay');
+        const titleEl = document.getElementById('overlay-title');
+        const gallery = document.getElementById('gallery');
+        
+        titleEl.innerText = level.content.title;
+        gallery.innerHTML = '';
+
+        level.content.items.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          const img = fetchBookCover(item.title);
+          card.innerHTML = `
+            <div class="card-image" style="background-image: url('${img}')"></div>
+            <div class="card-content">
+              <div class="card-title">${item.title}</div>
+              <div class="card-subtitle">${item.subtitle}</div>
+            </div>
+          `;
+          gallery.appendChild(card);
+        });
+
+        overlay.style.display = 'flex';
+        gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.5 });
+        gsap.from('.card', { 
+          x: 100, 
+          opacity: 0, 
+          stagger: 0.1, 
+          duration: 0.8, 
+          ease: "back.out(1.2)" 
+        });
+      }
+
+      document.getElementById('close-overlay').addEventListener('click', () => {
+        gsap.to('#content-overlay', { 
+          opacity: 0, 
+          duration: 0.4, 
+          onComplete: () => {
+            document.getElementById('content-overlay').style.display = 'none';
+            gsap.to('#ui-layer', { opacity: 1, duration: 1 });
+            
+            gsap.to(camera.position, { x: 35, y: 25, z: 45, duration: 2, ease: "power2.inOut" });
+            gsap.to(controls.target, { x: 0, y: 0, z: 0, duration: 2, ease: "power2.inOut" });
+          }
+        });
+      });
+
+      // --- ENGINE ---
+      function animate() {
+        requestAnimationFrame(animate);
+        
+        const time = Date.now() * 0.001;
+        
+        sphereGroup.rotation.y += 0.001;
+        outerParticles.rotation.y -= 0.0005;
+        innerParticles.rotation.y += 0.002;
+        
+        // Floating effect
+        sphereMeshes.forEach((m, i) => {
+          m.position.y = Math.sin(time + i) * 0.2;
+        });
+        if (hasUserInteracted) {
+          raycaster.setFromCamera(mouse, camera);
+          const distToCenter = raycaster.ray.distanceToPoint(new THREE.Vector3(0,0,0));
+          
+          if (distToCenter < PROXIMITY_THRESHOLD) {
+            triggerGlobalReveal();
+          } else {
+            triggerGlobalHide();
+          }
+        }
+
+        // Parallax Tilt (Smooth Lerp)
+        sphereGroup.rotation.x += (tiltTarget.y - sphereGroup.rotation.x) * 0.05;
+        sphereGroup.rotation.z += (tiltTarget.x - sphereGroup.rotation.z) * 0.05;
+
+        controls.update();
+        composer.render();
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        composer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Start
+      animate();
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          gsap.to('#loader', { opacity: 0, duration: 1, onComplete: () => {
+            document.getElementById('loader').style.display = 'none';
+          }});
+        }, 1500);
+      });
+
     </script>
   </body>
 </html>
